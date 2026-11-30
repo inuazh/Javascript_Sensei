@@ -60,3 +60,5 @@ design/
 
 expo-env.d.ts
 # @end expo-cli
+# AI tools: batch state and reports
+tools/ai/out/
