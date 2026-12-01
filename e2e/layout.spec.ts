@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { Page } from '@playwright/test';
-import { expect, test } from './support';
+import { completeOnboarding, expect, test } from './support';
 
 /** Narrow phones: 320px is the smallest width the layout has to hold. */
 test.use({ viewport: { width: 320, height: 568 } });
@@ -131,6 +131,23 @@ test('lesson titles of a finished topic are not broken mid-word at 320px', async
     await expect(page.getByRole('button', { name: 'назад' })).toBeVisible();
     expect(await brokenWords(page), topicId).toEqual([]);
   }
+});
+
+test('14 progress segments of the placement test fit a 320px screen', async ({ page }) => {
+  await completeOnboarding(page, 'не уверен');
+  const counter = page.getByText(/^1\/14$/);
+  await expect(counter).toBeVisible();
+  const boxes = await page
+    .getByTestId('quiz-progress')
+    .filter({ visible: true })
+    .locator('> *')
+    .evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes).toHaveLength(14);
+  for (const box of boxes) expect(box.width).toBeGreaterThanOrEqual(4);
+  const bar = boxes.at(-1)!;
+  const count = (await counter.boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThan(count.x);
+  expect(count.x + count.width).toBeLessThanOrEqual(320);
 });
 
 test('the reminder time in onboarding stays on one line', async ({ page }) => {

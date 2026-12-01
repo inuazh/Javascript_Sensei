@@ -157,6 +157,46 @@ test('a double tap on «завершить» shows the daily result', async ({ p
   await expect(page).toHaveURL(/\/daily$/);
 });
 
+/** Progress segments of the running quiz in one state. */
+const segments = (page: Page, state: 'correct' | 'wrong' | 'pending') =>
+  page.getByTestId(`quiz-segment-${state}`).filter({ visible: true });
+
+test('a wrong answer turns its progress segment red, also after a reload', async ({ page }) => {
+  await completeOnboarding(page);
+  const lesson = await openNextLesson(page);
+  const total = lesson.questions.length;
+  const [first, second] = lesson.questions;
+  expect(first.options && first.correct !== undefined, first.id).toBe(true);
+  await expect(segments(page, 'pending')).toHaveCount(total);
+
+  const wrong = first.options!.find((_, i) => i !== first.correct)!;
+  await page.getByRole('radio', { name: wrong, exact: true }).click();
+  await page.getByRole('button', { name: 'проверить' }).click();
+  await expect(segments(page, 'wrong')).toHaveCount(1);
+  await expect(segments(page, 'wrong')).toHaveCSS('background-color', 'rgb(215, 25, 33)');
+  await expect(segments(page, 'pending')).toHaveCount(total - 1);
+  // The red one is the first segment, the counter stays as it was.
+  const bar = page.getByTestId('quiz-progress').filter({ visible: true });
+  await expect(bar.locator('> *').first()).toHaveAttribute('data-testid', 'quiz-segment-wrong');
+  await expect(counter(page)).toHaveText(`1/${total}`);
+
+  await page.getByRole('button', { name: 'дальше' }).click();
+  if (second.options && second.correct !== undefined) {
+    const right = second.options[second.correct];
+    await page.getByRole('radio', { name: right, exact: true }).click();
+    await page.getByRole('button', { name: 'проверить' }).click();
+    await expect(segments(page, 'correct')).toHaveCount(1);
+  }
+
+  // The resumed session keeps the colours of the answers given before the reload.
+  const answered = (await segments(page, 'correct').count()) + 1;
+  await page.reload();
+  await expect(counter(page)).toHaveText(`${answered + 1}/${total}`);
+  await expect(segments(page, 'wrong')).toHaveCount(1);
+  await expect(segments(page, 'correct')).toHaveCount(answered - 1);
+  await expect(segments(page, 'pending')).toHaveCount(total - answered);
+});
+
 test('the last lesson of the course offers one way home, not two', async ({ page }) => {
   await completeOnboarding(page);
   const lesson = getLesson(lastLessonId());

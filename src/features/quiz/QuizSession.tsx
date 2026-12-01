@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Question } from '../../content/schema';
 import { confirmAction } from '../../services/dialog';
 import { useFeedback } from '../../services/feedback';
-import { Button, Colors, Fonts, Icon, Label, ProgressBar, Spacing, Type } from '../../ui';
+import { Button, Colors, Fonts, Icon, Label, Spacing, Type } from '../../ui';
 import { FeedbackPanel } from './FeedbackPanel';
+import { QuizProgress } from './QuizProgress';
 import { quizReducer, restoreQuiz, type QuizAnswer, type QuizItem } from './quizReducer';
 import { getQuestionType, questionTitle } from './registry';
 
@@ -127,8 +128,6 @@ export function QuizSession({
   };
   exitRef.current = confirmExit;
 
-  const progress = (state.index + (revealed ? 1 : 0)) / items.length;
-
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
@@ -140,7 +139,7 @@ export function QuizSession({
         >
           <Icon name="x" size={22} color={Colors.textMuted} />
         </Pressable>
-        <ProgressBar value={progress} style={styles.progress} />
+        <QuizProgress total={items.length} answers={state.answers} style={styles.progress} />
         <Text style={styles.counter}>
           {state.index + 1}/{items.length}
         </Text>
