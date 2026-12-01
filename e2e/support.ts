@@ -89,6 +89,21 @@ export function getLesson(id: string): ContentLesson {
   return lesson;
 }
 
+/**
+ * An option that is wrong for every content question offering exactly these
+ * options (for quizzes without a lesson behind them, like the placement test).
+ */
+export function wrongOptionAmong(options: string[]): string {
+  const key = [...options].sort().join('\n');
+  const candidates = [...LESSONS.values()]
+    .flatMap(l => l.questions ?? [])
+    .filter(q => q.options && q.correct !== undefined && [...q.options].sort().join('\n') === key);
+  if (candidates.length === 0) throw new Error(`No question with options ${options.join(' | ')}`);
+  const wrong = options.find(o => candidates.every(q => q.options![q.correct!] !== o));
+  if (!wrong) throw new Error(`No option is wrong for all of ${candidates.map(q => q.id)}`);
+  return wrong;
+}
+
 export function getTopicTitle(topicId: string): string {
   const { sections } = JSON.parse(
     fs.readFileSync(path.join(CONTENT_DIR, 'sections.json'), 'utf8'),

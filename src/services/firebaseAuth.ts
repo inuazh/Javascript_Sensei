@@ -6,6 +6,7 @@
  * See docs/firebase.md.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fetchWithTimeout } from './http';
 
 const STORAGE_KEY = 'js-sensei-auth';
 const EXPIRY_MARGIN_MS = 60_000;
@@ -33,21 +34,23 @@ async function save(s: Session) {
 }
 
 async function signUp(): Promise<Session> {
-  const res = await fetch(
+  const data = await fetchWithTimeout(
     `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ returnSecureToken: true }),
     },
+    res => {
+      if (!res.ok) throw new Error(`Anonymous sign-up failed: ${res.status}`);
+      return res.json() as Promise<{
+        localId: string;
+        idToken: string;
+        refreshToken: string;
+        expiresIn: string;
+      }>;
+    },
   );
-  if (!res.ok) throw new Error(`Anonymous sign-up failed: ${res.status}`);
-  const data = (await res.json()) as {
-    localId: string;
-    idToken: string;
-    refreshToken: string;
-    expiresIn: string;
-  };
   const s = {
     uid: data.localId,
     idToken: data.idToken,
@@ -59,24 +62,29 @@ async function signUp(): Promise<Session> {
 }
 
 async function refresh(uid: string, refreshToken: string): Promise<Session> {
-  const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
-  });
-  if (!res.ok) {
-    // 400 means the refresh token is invalid or the user is gone; anything
-    // else (5xx, network) is temporary and must not create a new identity.
-    throw Object.assign(new Error(`Token refresh failed: ${res.status}`), {
-      permanent: res.status === 400,
-    });
-  }
-  const data = (await res.json()) as {
-    id_token: string;
-    refresh_token: string;
-    user_id: string;
-    expires_in: string;
-  };
+  const data = await fetchWithTimeout(
+    `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+    },
+    res => {
+      if (!res.ok) {
+        // 400 means the refresh token is invalid or the user is gone; anything
+        // else (5xx, network, timeout) is temporary and must not create a new identity.
+        throw Object.assign(new Error(`Token refresh failed: ${res.status}`), {
+          permanent: res.status === 400,
+        });
+      }
+      return res.json() as Promise<{
+        id_token: string;
+        refresh_token: string;
+        user_id: string;
+        expires_in: string;
+      }>;
+    },
+  );
   const s = {
     uid: data.user_id ?? uid,
     idToken: data.id_token,

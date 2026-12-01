@@ -13,7 +13,10 @@ import { syncReminders } from './notifications';
 
 /** The last upload or deletion; the next one starts after it has settled. */
 let queue: Promise<unknown> = Promise.resolve();
-/** React Native's fetch has no timeout: a hung request must not block the queue for good. */
+/**
+ * Each request times out on its own (see http.ts), but an upload may sign in
+ * first; whatever happens, a task must not block the queue for good.
+ */
 const MAX_WAIT_MS = 20_000;
 
 function enqueue<T>(task: () => Promise<T>): Promise<T> {

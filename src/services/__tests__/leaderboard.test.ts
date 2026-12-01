@@ -170,6 +170,90 @@ describe('leaderboard without auth', () => {
   });
 });
 
+describe('a request that never answers', () => {
+  /** fetch that hangs until its signal aborts (or forever if the signal is ignored). */
+  function hangingFetch({ honorSignal }: { honorSignal: boolean }) {
+    const signals: AbortSignal[] = [];
+    global.fetch = jest.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          if (init?.signal) signals.push(init.signal);
+          if (honorSignal) {
+            init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+          }
+        }),
+    ) as unknown as typeof fetch;
+    return signals;
+  }
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** Runs `promise` for `ms` of fake time and tells whether it has settled. */
+  async function settledWithin(promise: Promise<unknown>, ms: number) {
+    let settled = false;
+    promise.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    await jest.advanceTimersByTimeAsync(ms);
+    return settled;
+  }
+
+  it('gives up reading after about 10 seconds and aborts the request', async () => {
+    const { fetchAllTime } = load('');
+    const signals = hangingFetch({ honorSignal: true });
+    const reading = fetchAllTime();
+    reading.catch(() => {});
+    expect(await settledWithin(reading, 9_000)).toBe(false);
+    expect(await settledWithin(reading, 1_000)).toBe(true);
+    await expect(reading).rejects.toThrow();
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(true);
+  });
+
+  it('gives up even when fetch ignores the abort signal', async () => {
+    const { fetchWeek } = load('');
+    hangingFetch({ honorSignal: false });
+    const reading = fetchWeek(20759);
+    reading.catch(() => {});
+    expect(await settledWithin(reading, 10_000)).toBe(true);
+    await expect(reading).rejects.toThrow();
+  });
+
+  it('gives up writing and deleting', async () => {
+    const { uploadScore, deleteScore } = load('');
+    hangingFetch({ honorSignal: false });
+    const upload = uploadScore(score);
+    upload.catch(() => {});
+    const removal = deleteScore('uid-1', 20759);
+    expect(await settledWithin(upload, 10_000)).toBe(true);
+    await expect(upload).rejects.toThrow();
+    expect(await removal).toBe(false);
+  });
+
+  it('gives up signing in', async () => {
+    const { createPlayerId } = load('test-key');
+    hangingFetch({ honorSignal: false });
+    const signingUp = createPlayerId();
+    signingUp.catch(() => {});
+    expect(await settledWithin(signingUp, 10_000)).toBe(true);
+    await expect(signingUp).rejects.toThrow();
+  });
+
+  it('gives up refreshing a saved session', async () => {
+    const { createPlayerId } = load('test-key');
+    await storage().setItem('js-sensei-auth', JSON.stringify({ uid: 'uid-9', refreshToken: 'r9' }));
+    const signals = hangingFetch({ honorSignal: true });
+    const refreshing = createPlayerId();
+    refreshing.catch(() => {});
+    expect(await settledWithin(refreshing, 10_000)).toBe(true);
+    await expect(refreshing).rejects.toThrow();
+    // A timeout is not a dead account: no new identity is created.
+    expect(signals).toHaveLength(1);
+  });
+});
+
 describe('leaderboard with anonymous auth', () => {
   const signUp = {
     'accounts:signUp': {

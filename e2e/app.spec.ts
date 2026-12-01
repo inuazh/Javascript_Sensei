@@ -9,6 +9,7 @@ import {
   readXp,
   startLessonButton,
   test,
+  wrongOptionAmong,
   xpChip,
 } from './support';
 
@@ -91,6 +92,41 @@ test('onboarding: an unsure user goes straight into the placement test', async (
   await expect(page).toHaveURL(/\/placement/);
   await expect(page.getByText('вводный тест')).toBeVisible();
   await expect(page.getByText(/^1\/14$/)).toBeVisible();
+  // The intro is skipped from onboarding, so the first question tells the stop rule.
+  await expect(page.getByText(/^после трёх ошибок подряд тест закончится/)).toBeVisible();
+});
+
+test('placement: three misses in a row end the test and say so', async ({ page }) => {
+  await completeOnboarding(page, 'не уверен');
+  await expect(page).toHaveURL(/\/placement/);
+
+  for (let i = 1; i <= 3; i++) {
+    await expect(page.getByText(new RegExp(`^${i}/14$`))).toBeVisible();
+    const options = await page
+      .getByRole('radio')
+      .evaluateAll(els => els.map(e => e.getAttribute('aria-label') ?? ''));
+    await page.getByRole('radio', { name: wrongOptionAmong(options), exact: true }).click();
+    await page.getByRole('button', { name: 'проверить' }).click();
+    if (i < 3) await page.getByRole('button', { name: 'дальше' }).click();
+  }
+
+  await expect(page.getByText('три ошибки подряд, на этом тест закончен')).toBeVisible();
+  await expect(page.getByTestId('quiz-segment-wrong').filter({ visible: true })).toHaveCount(3);
+  await page.getByRole('button', { name: 'завершить' }).click();
+
+  await expect(page.getByText('0/14', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^тест остановился после трёх ошибок подряд/)).toBeVisible();
+});
+
+test('leaderboard: an unreachable server is not blamed on the internet', async ({ page }) => {
+  // Firebase requests are blocked in every e2e test (see support.ts).
+  await completeOnboarding(page);
+  await page.goto('/leaderboard');
+  await expect(page.getByText('рейтинг сейчас недоступен')).toBeVisible();
+  await expect(
+    page.getByText('уроки работают без него, а рейтинг можно открыть позже'),
+  ).toBeVisible();
+  await expect(page.getByText(/проверь интернет/)).toHaveCount(0);
 });
 
 test('persisted v0 state is migrated on load', async ({ page }) => {

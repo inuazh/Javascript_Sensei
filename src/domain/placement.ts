@@ -17,8 +17,11 @@ export const LEVEL_SKIPS: Record<ExperienceLevel, readonly string[]> = {
   advanced: ['basics', 'control', 'collections', 'modern', 'strings'],
 };
 
-/** Rough length of the test, for the screens that offer it. */
-export const PLACEMENT_MINUTES = 5;
+/**
+ * Rough length of the full test, for the screens that offer it: 14 code
+ * questions with an explanation after each take about 10 minutes.
+ */
+export const PLACEMENT_MINUTES = 10;
 
 export interface PlacementUnit<Q extends { id: string; type: string }> {
   /** Section id. */
@@ -49,6 +52,11 @@ export function planPlacement<Q extends { id: string; type: string }>(
 export function shouldStopPlacement(answers: { correct: boolean }[]): boolean {
   if (answers.length < STOP_AFTER_MISSES) return false;
   return answers.slice(-STOP_AFTER_MISSES).every(a => !a.correct);
+}
+
+/** The test ended on the miss rule before its last question. */
+export function placementStoppedEarly(answers: { correct: boolean }[], total: number): boolean {
+  return answers.length < total && shouldStopPlacement(answers);
 }
 
 /** Unit (section) ids whose question was answered correctly. */

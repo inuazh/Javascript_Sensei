@@ -223,8 +223,7 @@ export default function LeaderboardScreen() {
           myRank === 0 &&
           (mode === 'week' ? myWeekXp : totalXp) > 0 && (
             <Text style={[Type.small, styles.empty]}>
-              твой результат ещё не попал в рейтинг. проверь интернет и потяни экран вниз, чтобы
-              отправить ещё раз
+              твой результат ещё не попал в рейтинг. потяни экран вниз, чтобы отправить ещё раз
             </Text>
           )}
         {players === null && !error && (
@@ -232,8 +231,8 @@ export default function LeaderboardScreen() {
         )}
         {error && (
           <Card tone="danger">
-            <Text style={Type.h3}>не удалось загрузить рейтинг</Text>
-            <Text style={Type.small}>проверь интернет и попробуй ещё раз</Text>
+            <Text style={Type.h3}>рейтинг сейчас недоступен</Text>
+            <Text style={Type.small}>уроки работают без него, а рейтинг можно открыть позже</Text>
             <Button
               title="повторить"
               variant="secondary"

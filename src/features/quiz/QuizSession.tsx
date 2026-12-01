@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Question } from '../../content/schema';
 import { confirmAction } from '../../services/dialog';
 import { useFeedback } from '../../services/feedback';
-import { Button, Colors, Fonts, Icon, Label, ProgressBar, Spacing, Type } from '../../ui';
+import { Button, Colors, Fonts, Icon, Label, Spacing, Type } from '../../ui';
 import { FeedbackPanel } from './FeedbackPanel';
+import { QuizProgress } from './QuizProgress';
 import { quizReducer, restoreQuiz, type QuizAnswer, type QuizItem } from './quizReducer';
 import { getQuestionType, questionTitle } from './registry';
 
@@ -33,6 +34,10 @@ interface QuizSessionProps {
   confirmExitAfterAnswer?: boolean;
   /** Ends the session early, e.g. after too many mistakes in a placement test. */
   shouldStop?: (answers: QuizAnswer[]) => boolean;
+  /** Shown on the first question, e.g. the rule that ends a placement test early. */
+  rulesNote?: string;
+  /** Shown above the finish button when `shouldStop` ended the session. */
+  stopNote?: string;
 }
 
 export function QuizSession({
@@ -43,6 +48,8 @@ export function QuizSession({
   onAnswer,
   confirmExitAfterAnswer = true,
   shouldStop,
+  rulesNote,
+  stopNote,
   initialAnswers = [],
 }: QuizSessionProps) {
   const feedback = useFeedback();
@@ -121,8 +128,6 @@ export function QuizSession({
   };
   exitRef.current = confirmExit;
 
-  const progress = (state.index + (revealed ? 1 : 0)) / items.length;
-
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
@@ -134,7 +139,7 @@ export function QuizSession({
         >
           <Icon name="x" size={22} color={Colors.textMuted} />
         </Pressable>
-        <ProgressBar value={progress} style={styles.progress} />
+        <QuizProgress total={items.length} answers={state.answers} style={styles.progress} />
         <Text style={styles.counter}>
           {state.index + 1}/{items.length}
         </Text>
@@ -148,6 +153,7 @@ export function QuizSession({
       >
         <Label>{label}</Label>
         <Text style={styles.title}>{questionTitle(question)}</Text>
+        {rulesNote && state.index === 0 ? <Text style={Type.small}>{rulesNote}</Text> : null}
         <QuestionView
           key={question.id}
           question={question}
@@ -175,6 +181,9 @@ export function QuizSession({
       </ScrollView>
 
       <View style={[styles.footer, footerLocked && styles.locked]}>
+        {stopping && stopNote ? (
+          <Text style={[Type.small, styles.stopNote]}>{stopNote}</Text>
+        ) : null}
         {revealed ? (
           <Button
             title={isLast ? 'завершить' : 'дальше'}
@@ -219,4 +228,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   locked: { pointerEvents: 'none' },
+  stopNote: { textAlign: 'center', marginBottom: Spacing.sm },
 });

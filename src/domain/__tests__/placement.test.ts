@@ -1,4 +1,10 @@
-import { LEVEL_SKIPS, passedUnits, planPlacement, shouldStopPlacement } from '../placement';
+import {
+  LEVEL_SKIPS,
+  passedUnits,
+  placementStoppedEarly,
+  planPlacement,
+  shouldStopPlacement,
+} from '../placement';
 
 const q = (id: string, type = 'fill') => ({ id, type });
 
@@ -32,6 +38,15 @@ describe('placement', () => {
     expect(shouldStopPlacement([r(false), r(false)])).toBe(false);
     expect(shouldStopPlacement([r(true), r(false), r(false), r(false)])).toBe(true);
     expect(shouldStopPlacement([r(false), r(false), r(true)])).toBe(false);
+  });
+
+  it('tells a test stopped by misses from a finished one', () => {
+    const r = (correct: boolean) => ({ correct });
+    const misses = [r(true), r(false), r(false), r(false)];
+    expect(placementStoppedEarly(misses, 14)).toBe(true);
+    expect(placementStoppedEarly(misses, 4)).toBe(false);
+    expect(placementStoppedEarly([r(true), r(false)], 14)).toBe(false);
+    expect(placementStoppedEarly([], 14)).toBe(false);
   });
 
   it('returns passed sections', () => {

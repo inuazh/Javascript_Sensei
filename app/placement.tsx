@@ -6,6 +6,7 @@ import type { Question } from '../src/content/schema';
 import {
   PLACEMENT_MINUTES,
   passedUnits,
+  placementStoppedEarly,
   planPlacement,
   shouldStopPlacement,
 } from '../src/domain/placement';
@@ -17,6 +18,12 @@ import { Button, Colors, Fonts, Icon, Radius, Screen, Spacing, Type } from '../s
 
 type Phase = 'intro' | 'quiz' | 'result';
 
+// The miss rule of shouldStopPlacement (STOP_AFTER_MISSES = 3) in words.
+const STOP_RULE = 'после трёх ошибок подряд тест закончится, остальные разделы пройдёшь по порядку';
+const STOPPED_NOW = 'три ошибки подряд, на этом тест закончен';
+const STOPPED_RESULT =
+  'тест остановился после трёх ошибок подряд, остальные разделы пройдёшь по порядку';
+
 /** Placement test: marks sections the learner already knows as done. */
 export default function PlacementScreen() {
   const router = useRouter();
@@ -26,6 +33,7 @@ export default function PlacementScreen() {
   const updateSettings = useUserStore(s => s.updateSettings);
   const [phase, setPhase] = useState<Phase>(start === '1' ? 'quiz' : 'intro');
   const [passed, setPassed] = useState<string[]>([]);
+  const [stoppedEarly, setStoppedEarly] = useState(false);
 
   const items = useMemo(
     () =>
@@ -64,6 +72,7 @@ export default function PlacementScreen() {
         <Text style={[Type.body, styles.muted]}>
           ответишь верно, и раздел засчитается, а ты начнёшь с того, чего ещё не знаешь
         </Text>
+        <Text style={[Type.body, styles.muted]}>{STOP_RULE}</Text>
         <Text style={Type.small}>засчитанные разделы можно пройти позже, за них тоже дадут XP</Text>
       </Screen>
     );
@@ -90,6 +99,7 @@ export default function PlacementScreen() {
             ? 'эти разделы отмечены как знакомые. курс продолжится с первого незнакомого'
             : 'ничего страшного: основы быстро пролетят, а повторения закрепят знания'}
         </Text>
+        {stoppedEarly ? <Text style={Type.small}>{STOPPED_RESULT}</Text> : null}
         {passed.map(sectionId => (
           <View key={sectionId} style={styles.row}>
             <Icon name="check" size={16} color={Colors.success} />
@@ -105,6 +115,7 @@ export default function PlacementScreen() {
     const lessonIds = sections.flatMap(id => getSectionLessons(id).map(l => l.id));
     applyPlacement(lessonIds);
     setPassed(sections);
+    setStoppedEarly(placementStoppedEarly(answers, items.length));
     setPhase('result');
   };
 
@@ -115,6 +126,8 @@ export default function PlacementScreen() {
       onExit={decline}
       onFinish={finish}
       shouldStop={shouldStopPlacement}
+      rulesNote={STOP_RULE}
+      stopNote={STOPPED_NOW}
     />
   );
 }
