@@ -15,6 +15,8 @@ module.exports = defineConfig([
       'dist-*/**',
       'playwright-report/**',
       'test-results/**',
+      // has its own package.json and tsconfig; its dependencies are not installed by the root npm ci
+      'tools/ai/**',
     ],
   },
 ]);
