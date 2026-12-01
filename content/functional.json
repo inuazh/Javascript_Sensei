@@ -368,7 +368,7 @@
           "id": "pure-functions-04-q4",
           "type": "trueFalse",
           "code": "let user = Object.freeze({ name: \"Аня\" });\nuser = { name: \"Боря\" };\nconsole.log(user.name);",
-          "options": ["выведет боря", "выведет аня"],
+          "options": ["выведет Боря", "выведет Аня"],
           "correct": 0,
           "optionExplanations": [
             null,
@@ -965,7 +965,7 @@
           "optionExplanations": [
             null,
             "map вернёт массив массивов [[\"чай\"], [\"кофе\", \"сок\"]]",
-            "filter вернёт сами заказы, у которых items не пустой",
+            "filter вернёт сами заказы целиком: массив items всегда truthy, даже пустой",
             "find вернёт первый заказ целиком"
           ],
           "explanation": "flatMap делает map и склеивает получившиеся массивы на один уровень"
