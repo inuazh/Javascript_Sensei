@@ -385,7 +385,7 @@
           "id": "destructuring-04-q4",
           "type": "trueFalse",
           "code": "function greet({ name }) {\n  return \"Привет, \" + name;\n}\nconsole.log(greet());",
-          "options": ["выведет «привет, undefined»", "вызовет TypeError"],
+          "options": ["выведет «Привет, undefined»", "вызовет TypeError"],
           "correct": 1,
           "optionExplanations": [
             "без аргумента раскладывать нечего: деструктуризация undefined даёт TypeError",
