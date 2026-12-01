@@ -537,7 +537,7 @@
           "id": "json-05-q5",
           "type": "trueFalse",
           "code": "const room = { name: \"Кухня\" };\nroom.self = room;\nconst copy = JSON.parse(JSON.stringify(room));\nconsole.log(copy.name);",
-          "options": ["выведет кухня", "вызовет TypeError"],
+          "options": ["выведет Кухня", "вызовет TypeError"],
           "correct": 1,
           "optionExplanations": ["до console.log дело не дойдёт: room ссылается сам на себя", null],
           "explanation": "у room циклическая ссылка, и stringify бросает TypeError. такой объект через JSON не скопировать"
