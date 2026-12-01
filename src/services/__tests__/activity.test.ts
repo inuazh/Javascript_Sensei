@@ -121,13 +121,14 @@ describe('a request that never answers', () => {
     const { publishScore, leaveLeaderboard } = await load();
     const calls = deferredFetch();
     jest.useFakeTimers();
-    void publishScore();
+    publishScore().catch(() => {});
     await jest.advanceTimersByTimeAsync(0);
     expect(calls.map(c => c.method)).toEqual(['PATCH']);
 
     const leaving = leaveLeaderboard();
-    await jest.advanceTimersByTimeAsync(19_000);
+    await jest.advanceTimersByTimeAsync(9_000);
     expect(calls.map(c => c.method)).toEqual(['PATCH']);
+    // The hung upload times out, and the deletion goes right after it.
     await jest.advanceTimersByTimeAsync(1_000);
     expect(calls.map(c => c.method)).toEqual(['PATCH', 'DELETE', 'DELETE', 'DELETE']);
     calls.slice(1).forEach(c => c.respond());

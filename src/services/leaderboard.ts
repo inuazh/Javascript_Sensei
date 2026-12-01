@@ -14,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLevelInfo } from '../domain/levels';
 import { validateNickname } from '../domain/nickname';
 import { getAuth, isAuthEnabled } from './firebaseAuth';
+import { fetchWithTimeout } from './http';
 
 export const FIREBASE_DB_URL =
   process.env.EXPO_PUBLIC_FIREBASE_DB_URL ??
@@ -87,11 +88,15 @@ export async function uploadScore(score: Score): Promise<void> {
     // No XP this week (or progress was reset): no weekly entry.
     [weeklyPath(week, id)]: weekXp > 0 ? { ...entry, weekXp, week } : null,
   };
-  const res = await fetch(`${FIREBASE_DB_URL}/.json${query}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const res = await fetchWithTimeout(
+    `${FIREBASE_DB_URL}/.json${query}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    r => r,
+  );
   if (!res.ok) throw new Error(`Leaderboard upload failed: ${res.status}`);
 }
 
@@ -105,7 +110,7 @@ export async function deleteScore(id: string, week: number): Promise<boolean> {
     const query = await authQuery(id);
     const paths = [entryPath(id), weeklyPath(week, id), weeklyPath(week - 7, id)];
     const results = await Promise.allSettled(
-      paths.map(path => fetch(`${url(path)}${query}`, { method: 'DELETE' })),
+      paths.map(path => fetchWithTimeout(`${url(path)}${query}`, { method: 'DELETE' }, r => r)),
     );
     return results.every(r => r.status === 'fulfilled' && r.value.ok);
   } catch {
@@ -150,11 +155,14 @@ function toEntry(id: string, raw: unknown): PlayerEntry | null {
 
 /** The read rules only allow exactly these queries: ordered by one field, at most FETCH_LIMIT. */
 async function fetchList(path: string, orderBy: 'xp' | 'weekXp'): Promise<PlayerEntry[]> {
-  const res = await fetch(
+  const data: unknown = await fetchWithTimeout(
     `${url(path)}?orderBy=${encodeURIComponent(`"${orderBy}"`)}&limitToLast=${FETCH_LIMIT}`,
+    {},
+    res => {
+      if (!res.ok) throw new Error(`Leaderboard fetch failed: ${res.status}`);
+      return res.json() as Promise<unknown>;
+    },
   );
-  if (!res.ok) throw new Error(`Leaderboard fetch failed: ${res.status}`);
-  const data: unknown = await res.json();
   if (typeof data !== 'object' || data === null) return [];
   return Object.entries(data)
     .slice(0, FETCH_LIMIT)
