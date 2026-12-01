@@ -17,8 +17,11 @@ export const LEVEL_SKIPS: Record<ExperienceLevel, readonly string[]> = {
   advanced: ['basics', 'control', 'collections', 'modern', 'strings'],
 };
 
-/** Rough length of the test, for the screens that offer it. */
-export const PLACEMENT_MINUTES = 5;
+/**
+ * Rough length of the full test, for the screens that offer it: 14 code
+ * questions with an explanation after each take about 10 minutes.
+ */
+export const PLACEMENT_MINUTES = 10;
 
 export interface PlacementUnit<Q extends { id: string; type: string }> {
   /** Section id. */
