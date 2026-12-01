@@ -683,14 +683,14 @@
           "type": "order",
           "title": "собери генератор id: второй вызов вернёт id-2",
           "lines": [
-            "const ids = function* () {",
-            "  let id = 1;",
+            "const ids = function* (start) {",
+            "  let id = start;",
             "  while (true) {",
             "    yield \"id-\" + id;",
             "    id++;",
             "  }",
             "};",
-            "const gen = ids();",
+            "const gen = ids(1);",
             "gen.next();",
             "console.log(gen.next().value); // id-2"
           ],
