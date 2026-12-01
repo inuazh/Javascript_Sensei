@@ -282,12 +282,7 @@
           "id": "timing-patterns-03-q5",
           "type": "order",
           "title": "расставь события по времени: throttle на 100 мс, вызовы A, B и C на 0, 50 и 150 мс",
-          "lines": [
-            "0 мс: выводится A",
-            "50 мс: B отброшен",
-            "100 мс: пауза закончилась",
-            "150 мс: выводится C"
-          ],
+          "lines": ["выводится A", "B отброшен", "пауза закончилась", "выводится C"],
           "shuffled": [2, 0, 3, 1],
           "steps": true,
           "explanation": "A сразу проходит и закрывает throttle на 100 мс. B приходит внутри паузы и пропадает. на 100 мс таймер сбрасывает waiting, поэтому C на 150 мс снова проходит"
@@ -476,7 +471,7 @@
           "options": ["около 3 раз: примерно раз в секунду", "один раз, после окончания скролла"],
           "correct": 0,
           "optionExplanations": [null, "одно срабатывание после окончания событий дал бы debounce"],
-          "explanation": "Throttle пропускает первый вызов и дальше не больше одного в секунду, пока события идут. за 3 секунды это примерно 3 срабатывания"
+          "explanation": "throttle сразу выполняет первый вызов, а дальше не чаще одного раза в секунду, пока идут события. за 3 секунды это примерно 3 срабатывания"
         }
       ]
     },
@@ -714,7 +709,7 @@
             "по одному вызову на каждое n от 0 до 5 было бы только с кэшем",
             "8 это fib(6), а не число вызовов"
           ],
-          "explanation": "каждый вызов рождает ещё два, и одни и те же значения считаются заново: fib(3) дважды, fib(2) трижды, fib(1) пять раз. всего 15 вызовов"
+          "explanation": "каждый вызов рождает ещё два, и одни и те же значения считаются заново: fib(5) и fib(4) по разу, fib(3) дважды, fib(2) трижды, fib(1) пять раз, fib(0) трижды. всего 15 вызовов"
         },
         {
           "id": "memoization-03-q2",
@@ -1102,7 +1097,7 @@
           "id": "observer-02-q2",
           "type": "fill",
           "codeBefore": "class EventEmitter {\n  constructor() {\n    this.events = {};\n  }\n  on(name, handler) {\n    if (!this.events[name]) this.events[name] = [];\n    this.events[name].push(handler);\n    return () => this.",
-          "codeAfter": "(name, handler);\n  }\n  off(name, handler) {\n    const list = this.events[name] || [];\n    this.events[name] = list.filter(h => h !== handler);\n  }\n  emit(name, ...args) {\n    (this.events[name] || []).forEach(h => h(...args));\n  }\n}\n\nconst bus = new EventEmitter();\nconst stop = bus.on(\"x\", () => console.log(\"x\"));\nbus.emit(\"x\");\nstop();\nbus.emit(\"x\"); // x",
+          "codeAfter": "(name, handler);\n  }\n  off(name, handler) {\n    const list = this.events[name] || [];\n    this.events[name] = list.filter(h => h !== handler);\n  }\n  emit(name, ...args) {\n    (this.events[name] || []).forEach(h => h(...args));\n  }\n}\n\nconst bus = new EventEmitter();\nconst stop = bus.on(\"x\", () => console.log(\"x\"));\nbus.emit(\"x\"); // x\nstop();\nbus.emit(\"x\"); // ничего",
           "options": ["off", "on", "emit", "events"],
           "correct": 0,
           "optionExplanations": [
@@ -1392,7 +1387,7 @@
           "id": "observer-05-q2",
           "type": "trueFalse",
           "code": "function createUser(login) {\n  return { hi: () => \"Привет, \" + login };\n}\nconst { hi } = createUser(\"anna\");\nconsole.log(hi());",
-          "options": ["выведет привет, anna", "вызовет TypeError"],
+          "options": ["выведет Привет, anna", "вызовет TypeError"],
           "correct": 0,
           "optionExplanations": [null, "ошибку дал бы метод, который читает this, а здесь его нет"],
           "explanation": "hi не использует this: login берётся из замыкания. поэтому метод работает, даже если его взять отдельно от объекта"
