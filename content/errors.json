@@ -303,11 +303,11 @@
             "  JSON.parse(input);",
             "} catch (e) {",
             "  if (!(e instanceof SyntaxError)) throw e;",
-            "  console.log(\"Неверный JSON\");",
+            "  console.log(\"Неверный JSON:\", input);",
             "}"
           ],
           "shuffled": [3, 5, 0, 6, 2, 4, 1],
-          "explanation": "сначала проверяем тип: чужую ошибку пробрасываем, и только для SyntaxError выводим сообщение"
+          "explanation": "input нужен и в try, и в catch, поэтому объявляем его до try. в catch сначала проверяем тип: чужую ошибку пробрасываем, и только для SyntaxError выводим сообщение"
         }
       ]
     },
@@ -386,7 +386,7 @@
             "отклонённый промис никто не обработал, значит, это необработанная ошибка",
             null
           ],
-          "explanation": "без await try не ждёт промис: отклонение происходит позже и становится необработанной ошибкой"
+          "explanation": "`Promise.reject` не бросает исключение, а возвращает уже отклонённый промис. без await try/catch его не видит, поэтому catch не срабатывает, а отклонение остаётся необработанной ошибкой"
         },
         {
           "id": "try-catch-04-q4",
@@ -1592,9 +1592,9 @@
         {
           "id": "common-bugs-05-q6",
           "type": "findBug",
-          "code": "const cart = [{ id: 1, name: \"чай\" }, { id: 2, name: \"кофе\" }];\nconst toRemove = { id: 2, name: \"кофе\" };\nconst rest = cart.filter(item => item !== toRemove);\nconsole.log(rest.length); // ждём 1",
+          "code": "const cart = [{ id: 1, name: \"чай\" }, { id: 2, name: \"кофе\" }];\nconst toRemove = { id: 2, name: \"кофе\" }; // пришёл из формы\nconst rest = cart.filter(item => item !== toRemove);\nconsole.log(rest.length); // ждём 1",
           "bugLine": 3,
-          "fixed": "const cart = [{ id: 1, name: \"чай\" }, { id: 2, name: \"кофе\" }];\nconst toRemove = { id: 2, name: \"кофе\" };\nconst rest = cart.filter(item => item.id !== toRemove.id);\nconsole.log(rest.length); // 1",
+          "fixed": "const cart = [{ id: 1, name: \"чай\" }, { id: 2, name: \"кофе\" }];\nconst toRemove = { id: 2, name: \"кофе\" }; // пришёл из формы\nconst rest = cart.filter(item => item.id !== toRemove.id);\nconsole.log(rest.length); // 1",
           "explanation": "toRemove это отдельный объект, хоть и с теми же полями. `!==` сравнивает объекты по ссылке, поэтому ни один товар не совпал и в корзине осталось 2. сравнивай поле: `item.id !== toRemove.id`"
         }
       ]

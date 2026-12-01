@@ -467,7 +467,7 @@
           "id": "string-methods-05-q3",
           "type": "trueFalse",
           "code": "const name = \"Аня\";\nconsole.log(\"Привет, ${name}!\");",
-          "options": ["выведет привет, аня!", "выведет привет, ${name}!"],
+          "options": ["выведет Привет, Аня!", "выведет Привет, ${name}!"],
           "correct": 1,
           "optionExplanations": [
             "подстановка работает только в обратных кавычках, а здесь обычные",

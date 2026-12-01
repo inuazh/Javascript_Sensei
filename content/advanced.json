@@ -816,7 +816,7 @@
           "type": "trueFalse",
           "title": "True или False?",
           "code": "const user = {\n  nick: \"Аня\",\n  greetLater() {\n    setTimeout(function () {\n      console.log(this.nick);\n    }, 0);\n  },\n};\nuser.greetLater();",
-          "options": ["выведет аня", "выведет undefined"],
+          "options": ["выведет Аня", "выведет undefined"],
           "correct": 1,
           "optionExplanations": [
             "this.nick был бы \"Аня\" со стрелкой, а у обычной function this свой",
