@@ -54,6 +54,11 @@ export function shouldStopPlacement(answers: { correct: boolean }[]): boolean {
   return answers.slice(-STOP_AFTER_MISSES).every(a => !a.correct);
 }
 
+/** The test ended on the miss rule before its last question. */
+export function placementStoppedEarly(answers: { correct: boolean }[], total: number): boolean {
+  return answers.length < total && shouldStopPlacement(answers);
+}
+
 /** Unit (section) ids whose question was answered correctly. */
 export function passedUnits(
   items: { unitId: string; question: { id: string } }[],

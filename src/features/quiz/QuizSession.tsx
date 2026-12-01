@@ -33,6 +33,10 @@ interface QuizSessionProps {
   confirmExitAfterAnswer?: boolean;
   /** Ends the session early, e.g. after too many mistakes in a placement test. */
   shouldStop?: (answers: QuizAnswer[]) => boolean;
+  /** Shown on the first question, e.g. the rule that ends a placement test early. */
+  rulesNote?: string;
+  /** Shown above the finish button when `shouldStop` ended the session. */
+  stopNote?: string;
 }
 
 export function QuizSession({
@@ -43,6 +47,8 @@ export function QuizSession({
   onAnswer,
   confirmExitAfterAnswer = true,
   shouldStop,
+  rulesNote,
+  stopNote,
   initialAnswers = [],
 }: QuizSessionProps) {
   const feedback = useFeedback();
@@ -148,6 +154,7 @@ export function QuizSession({
       >
         <Label>{label}</Label>
         <Text style={styles.title}>{questionTitle(question)}</Text>
+        {rulesNote && state.index === 0 ? <Text style={Type.small}>{rulesNote}</Text> : null}
         <QuestionView
           key={question.id}
           question={question}
@@ -175,6 +182,9 @@ export function QuizSession({
       </ScrollView>
 
       <View style={[styles.footer, footerLocked && styles.locked]}>
+        {stopping && stopNote ? (
+          <Text style={[Type.small, styles.stopNote]}>{stopNote}</Text>
+        ) : null}
         {revealed ? (
           <Button
             title={isLast ? 'завершить' : 'дальше'}
@@ -219,4 +229,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   locked: { pointerEvents: 'none' },
+  stopNote: { textAlign: 'center', marginBottom: Spacing.sm },
 });
