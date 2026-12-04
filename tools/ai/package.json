@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "agent": "tsx agent.ts",
+    "chat": "tsx chat.ts",
     "review": "tsx review.ts"
   },
   "dependencies": {
